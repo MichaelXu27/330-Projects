@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><title>Calculator</title></head>
+<body>
+	<h1>Calculator</h1>
+	<div class = "calculator">
+		<input type="number" id="number1" placeholder="First number">
+		<input type="number" id="number2" placeholder="Second number">
+
+		<br>
+		<br>
+		<div>
+			<strong>Operation:</strong>
+			<input type="radio" name="operation" value="addition" id="additioninput" /> 
+			<label for="additioninput">Add (+)</label> &nbsp;
+
+			<input type="radio" name="operation" value="subtraction" id="subtractioninput" /> 
+			<label for="subtractioninput">Subtract (-)</label>
+
+			<input type="radio" name="operation" value="multiplication" id="multiplicatoninput" /> 
+			<label for="multiplicatoninput">Multiply (*)</label> &nbsp;
+
+			<input type="radio" name="operation" value="division" id="divisioninput" /> 
+			<label for="divisioninput">Divide (/)</label>
+
+		</div>
+		<br>
+		<div class="result" id="result"></div>
+	</div>
+	<script>
+		document.addEventListener("DOMContentLoaded", function(){
+			const number1 = document.getElementById("number1");
+            const number2 = document.getElementById("number2");
+            const operation = document.getElementsByName("operation");
+            const result = document.getElementById("result");
+			
+			function calculate() {
+                const num1 = Number(number1.value);
+                const num2 = Number(number2.value);
+                let res = 0;
+
+                if (isNaN(num1) || isNaN(num2)) {
+                    result.innerHTML = "<p class='error'>Please enter numbers or make sure they are valid.</p>";
+                    return;
+                }
+
+                let selectedOperation;
+                for (let i = 0; i < operation.length; i++) {
+                    if (operation[i].checked) {
+                        selectedOperation = operation[i].value;
+                        break;
+                    }
+                }
+
+                if (selectedOperation === "division" && num2 === 0) {
+                    result.innerHTML = "<p class='error'>Division by zero is not allowed.</p>";
+                    return;
+                }
+
+                switch (selectedOperation) {
+                    case "addition":
+                        res = num1 + num2;
+                        break;
+                    case "subtraction":
+                        res = num1 - num2;
+                        break;
+                    case "multiplication":
+                        res = num1 * num2;
+                        break;
+                    case "division":
+                        res = num1 / num2;
+                        break;
+                    default:
+                        result.innerHTML = "<p> Choose an operation</p>";
+                        return;
+                }
+
+                result.innerHTML = `<p>Result: ${res.toFixed(3)}</p>`;
+            }
+
+            number1.addEventListener('keyup', calculate);
+            number2.addEventListener('keyup', calculate);
+            number1.addEventListener('change', calculate);
+            number2.addEventListener('change', calculate);
+
+            for (let i = 0; i < operation.length; i++) {
+                operation[i].addEventListener('change', calculate);
+            }
+
+            calculate();
+		},false);
+	</script>
+</body>
+</html>

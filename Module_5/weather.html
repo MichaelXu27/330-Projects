@@ -1,0 +1,51 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" type="text/css" href="weather.css">
+    <title>Weather Widget</title>
+</head>
+<body>
+    <div class="weather" id="weatherWidget">
+        <div class="weather-loc"><strong id = "city"></strong>,<span id = "state"></span></div>
+        <div class="weather-humidity" id = "w-humidity"></div>
+        <div class="weather-temp" id = "temp"></div>
+        <img class="weather-tomorrow" id = "tmr-img"/>
+        <img class="weather-dayaftertomorrow" id = "dayafter-img"/>
+    </div>
+    <button id = "update"> Refresh</button>
+    <script>
+        function fetchWeather(){
+            var xmlHttp = new XMLHttpRequest();
+            xmlHttp.open("GET", "https://classes.engineering.wustl.edu/cse330/content/weather_json.php", true);
+            xmlHttp.addEventListener("load", getNoteCallback, false);
+            xmlHttp.send(null);
+        }
+        function getNoteCallback(event){
+            const weatherData = JSON.parse(event.target.responseText);
+            //weather-loc class update
+            document.getElementById("city").textContent = weatherData.location.city;
+            document.getElementById("state").textContent = weatherData.location.state;
+
+            //weather-humidity class update
+            document.getElementById("w-humidity").textContent = weatherData.atmosphere.humidity;
+
+            //weather-temp class update
+            document.getElementById("temp").textContent = weatherData.current.temp;
+
+            //
+            document.getElementById("tmr-img").src = "http://us.yimg.com/i/us/nws/weather/gr/" + weatherData.tomorrow.code + "ds.png"
+            document.getElementById("dayafter-img").src = "http://us.yimg.com/i/us/nws/weather/gr/" + weatherData.dayafter.code + "ds.png"
+
+        }
+
+
+        document.addEventListener("DOMContentLoaded", function() {
+            fetchWeather();
+
+            // Attach event listener to the button
+            document.getElementById("update").addEventListener("click", fetchWeather);
+        }, false);
+    </script>
+</body>
+</html>

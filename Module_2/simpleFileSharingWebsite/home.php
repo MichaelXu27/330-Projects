@@ -10,7 +10,7 @@ if (!isset($_SESSION['username'])) {
 //gets the current username of the person signed in
 $username = $_SESSION['username'];
 
-// Define the directory where files are stored
+// establishes the directory under which the users files are
 $directory = '/home/mxu/uploads/' . $username;
 if (!is_dir($directory)) {
     mkdir($directory, 0777, true);

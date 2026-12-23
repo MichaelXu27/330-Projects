@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <link rel="stylesheet" type="text/css" href="styles.css">
+        <script src="/socket.io/socket.io.js"></script>
+        <script>
+            var socketio = io.connect();
+            let currentRoom = '';
+            let isRoomCreator = false; // initially setting these two to false
+            let isJoining = false;
+
+            //basically what the message to the client will look like
+            socketio.on("message_to_client", function(data) {
+                var messageElement = document.createElement("div");
+                messageElement.innerHTML = `<strong>${data.username}:</strong> ${data.message}`;
+                document.getElementById("chatlog").appendChild(document.createElement("hr"));
+                document.getElementById("chatlog").appendChild(messageElement);
+            });
+
+            // updating the user list of a room, called when a user joins or leaves or gets kicked or banned
+            socketio.on("update_users", function(data) {
+                var userList = document.getElementById("user_list");
+                userList.innerHTML = "";
+                data.users.forEach(function(user) {
+                    var userElement = document.createElement("div");
+                    userElement.textContent = user;
+                    userList.appendChild(userElement);
+                });
+            });
+
+            // created a room and gives the creator the ability to kick and ban users by revealing their special buttons
+            socketio.on("room_created", function(data) {
+                isRoomCreator = true;
+                currentRoom = document.getElementById("room_name_input").value;
+                document.getElementById("status").textContent = data.message;
+                document.getElementById("room_controls").style.display = "block";
+            });
+
+            // if the room already exists, the user will be notified and the creator buttons will be hidden
+            socketio.on("room_exists", function(data) {
+                document.getElementById("status").textContent = data.message;
+                isRoomCreator = false;
+            });
+
+            // private message that only the reciever can see
+            socketio.on("private_message", function(data) {
+                var messageElement = document.createElement("div");
+                messageElement.className = "private-message";
+                messageElement.innerHTML = `<strong>Private from ${data.username}:</strong> ${data.message}`;
+                document.getElementById("chatlog").appendChild(messageElement);
+            });
+
+            // if the user successfully joins then the room will be updated and the user will be notified. The private message and file upload controls will be shown
+            socketio.on("join_success", function(data) {
+                isJoining = false;
+                document.getElementById("joinBtn").disabled = false;
+                document.getElementById("status").textContent = "Successfully joined room!";
+                document.getElementById("private_message_controls").style.display = "block"; // show private messages
+                document.getElementById("file_upload_controls").style.display = "block"; // show file upload controls
+            });
+
+            //failure to join the room
+            socketio.on("join_failed", function(data) {
+                isJoining = false;
+                document.getElementById("joinBtn").disabled = false;
+                document.getElementById("status").textContent = data.message;
+            });
+            //user gets kicked from room
+            socketio.on("kicked", function(data) {
+                document.getElementById("status").textContent = data.message;
+                document.getElementById("chatlog").innerHTML = ""; // resets the text box
+                document.getElementById("user_list").innerHTML = ""; //clearing the user list for the person that got kicked
+                document.getElementById("room_controls").style.display = "none";
+                isRoomCreator = false;
+                currentRoom = '';
+                document.getElementById("private_message_controls").style.display = "none"; // hide private messages
+                document.getElementById("file_upload_controls").style.display = "none"; // hide file upload controls
+            });
+
+            //user gets banned from the room, similar function to the kick function. does the same thing but on the server side the user is banned
+            socketio.on("banned", function(data) {
+                document.getElementById("status").textContent = data.message;
+                document.getElementById("chatlog").innerHTML = "";
+                document.getElementById("user_list").innerHTML = "";
+                document.getElementById("room_controls").style.display = "none";
+                isRoomCreator = false;
+                currentRoom = '';
+                document.getElementById("private_message_controls").style.display = "none"; // Hide private messages
+                document.getElementById("file_upload_controls").style.display = "none"; // Hide file upload controls
+            });
+
+            function sendMessage() { //sending a message
+                var msg = document.getElementById("message_input").value;
+                var username = document.getElementById("username_input").value;
+                socketio.emit("message_to_room", { message: msg });
+            }
+
+            function createRoom() { // creating a room
+                var roomName = document.getElementById("room_name_input").value;
+                var password = document.getElementById("room_password_input").value;
+                var username = document.getElementById("username_input").value;
+                
+                if (!roomName || !username) {
+                    document.getElementById("status").textContent = "Please enter in a room name, username or both!";
+                    return;
+                }
+                
+                socketio.emit("create_room", { roomName: roomName, password: password, username: username });
+            }
+
+            function joinRoom() {
+                if (isJoining) return; // preventing the spam of multiple joines
+                
+                var roomName = document.getElementById("room_name_input").value;
+                var username = document.getElementById("username_input").value;
+                var password = document.getElementById("room_password_input").value;
+                
+                if (!roomName || !username) {
+                    document.getElementById("status").textContent = "Room name and username required!";
+                    return;
+                }
+
+                isJoining = true;
+                document.getElementById("joinBtn").disabled = true;
+                document.getElementById("status").textContent = "Joining room...";
+                
+                socketio.emit("join_room", { roomName: roomName, username: username, password: password });
+            }
+
+            function sendPrivateMessage() {
+                var target = document.getElementById("private_target").value;
+                var msg = document.getElementById("private_message").value;
+                socketio.emit("private_message", { target: target, message: msg });
+            }
+
+            function kickUser() {
+                if (!isRoomCreator) return;
+                var target = document.getElementById("user_action_target").value;
+                socketio.emit("kick_user", { target: target });
+            }
+
+            function banUser() {
+                if (!isRoomCreator) return;
+                var target = document.getElementById("user_action_target").value;
+                socketio.emit("ban_user", { target: target });
+            }
+
+            function uploadFile() {
+                const fileInput = document.getElementById('file_input');
+                const file = fileInput.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    socketio.emit('upload_file', {
+                        file: e.target.result,
+                        fileName: file.name,
+                        fileType: file.type
+                    });
+                };
+                reader.readAsDataURL(file);
+                fileInput.value = '';
+            }
+
+            socketio.on("user_typing", function(data) {
+                document.getElementById("typing_status").textContent = `${data.username} is typing...`;
+            });
+
+            socketio.on("user_stop_typing", function(data) {
+                if (document.getElementById("typing_status").textContent.includes(data.username)) {
+                    document.getElementById("typing_status").textContent = "";
+                }
+            });
+
+            // typing emissions, extra credit feature
+            let typingTimeout = null;
+            function handleTyping() {
+                if (typingTimeout) clearTimeout(typingTimeout);
+                
+                socketio.emit('typing');
+                
+                typingTimeout = setTimeout(() => {
+                    socketio.emit('stop_typing');
+                }, 3000); // 3 seconds before input is considered not typing
+            }
+        </script>
+    </head>
+    <body>
+        <div>
+            <input type="text" id="username_input" placeholder="Username" />
+        </div>
+        <div>
+            <input type="text" id="room_name_input" placeholder="Room Name" />
+            <input type="password" id="room_password_input" placeholder="Password (optional)" />
+            <button onclick="createRoom()">Create Room</button>
+            <button id="joinBtn" onclick="joinRoom()">Join Room</button>
+        </div>
+        
+        <div id="status"></div>
+        
+        <div id="room_controls" style="display: none;">
+            <h3>Admin Controls</h3>
+            <input type="text" id="user_action_target" placeholder="Username" />
+            <button onclick="kickUser()">Kick User</button>
+            <button onclick="banUser()">Ban User</button>
+        </div>
+
+        <div id="private_message_controls" style="display: none;">
+            <h3>Private Message</h3>
+            <input type="text" id="private_target" placeholder="To Username" />
+            <input type="text" id="private_message" placeholder="Private Message" />
+            <button onclick="sendPrivateMessage()">Send Private</button>
+        </div>
+
+        <div id="file_upload_controls" style="display: none;">
+            <h3>Share File</h3>
+            <input type="file" id="file_input" />
+            <button onclick="uploadFile()">Upload</button>
+        </div>
+
+        <div>
+            <input type="text" id="message_input" placeholder="Message" 
+                   onkeyup="handleTyping()" />
+            <button onclick="sendMessage()">Send</button>
+        </div>
+        <div id="typing_status" style="color: #666; font-style: italic;"></div>
+        <div id="chatlog"></div>
+        <div id="user_list"></div>
+    </body>
+</html>

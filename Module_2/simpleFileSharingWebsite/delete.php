@@ -1,7 +1,7 @@
 <?php
 session_start();
 
-// Redirecting user if not signed in
+// redirects the user if not signed in
 if (!isset($_SESSION['username'])) {
     header("Location: login.php");
     exit;

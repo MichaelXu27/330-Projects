@@ -52,7 +52,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['submit'])) {
             <input type="text" name="link" id="link" />
         </p>
         <p>
-            <input type="submit" value="Submit" />
+            <input type="submit" name="submit" value="Submit" />
         </p>
         
     </form>

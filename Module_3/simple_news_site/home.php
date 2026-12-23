@@ -64,8 +64,9 @@ $stmt->close();
             // Loop through each post and display its details
             foreach ($posts as $post) {
                 echo '<div class="post">';
-                echo '<h2><a href="' .htmlentities($post['link']) . '">' . htmlentities($post['title']) . '</a></h2>';
+                echo '<h2>' .htmlentities($post['title']) . '</h2>';
                 echo '<p>' .htmlentities($post['body']) . '</p>';
+                echo '<p><a href="' . htmlentities($post['link']) . '" target="_blank">' . htmlentities($post['link']) . '</a></p>';
                 echo '<p>Posted by: ' .htmlentities($post['username']) . '</p>';
 
                 if (isset($_SESSION['user_id']) && $_SESSION['user_id'] == $post['user_id']) {
@@ -78,7 +79,7 @@ $stmt->close();
                     echo '<button type="submit">Edit Post</button>';
                     echo '</form>';
                 }
-
+                //puts all the comments under the post
                 if (isset($comments[$post['id']])) {
                     echo '<div class="comments">';
                     echo 'Comments:';
